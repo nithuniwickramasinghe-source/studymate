@@ -43,7 +43,6 @@ import { QuizView } from './components/QuizView';
 import { AssistantView } from './components/AssistantView';
 import { ProgressView } from './components/ProgressView';
 import { PricingUpgradeView } from './components/PricingUpgradeView';
-import { useFirebase } from './components/FirebaseProvider';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { LANGUAGE_OPTIONS, UI_COPY } from './i18n';
 import type {
@@ -207,20 +206,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, showAdminPortal, hasPendingStudentPayment]);
 
-  const { signOutFirebase, syncProfileToFirestore, syncStudyNoteToFirestore } = useFirebase();
-
   const handleLanguageChange = async (nextLang: StudyLanguage) => {
     setLanguage(nextLang);
     if (user) {
       setUser({ ...user, preferredLanguage: nextLang });
       try {
         await updatePreferredLanguage(nextLang);
-        void syncProfileToFirestore({
-          displayName: user.name,
-          email: user.email,
-          phone: user.phone || '',
-          preferredLanguage: nextLang,
-        }).catch(() => undefined);
       } catch {
         // non-blocking
       }
@@ -230,7 +221,6 @@ export default function App() {
   const handleLogout = async () => {
     await logoutStudent();
     await logoutAdmin();
-    await signOutFirebase().catch(() => undefined);
     setShowAdminPortal(false);
     setUser(null);
     setMaterials([]);
@@ -245,12 +235,6 @@ export default function App() {
       const created = await createSampleMaterial(language);
       setMaterials((prev) => [created, ...prev]);
       setSelectedMaterialId(created.id);
-      void syncStudyNoteToFirestore({
-        noteId: created.id,
-        title: created.title,
-        subject: created.subject,
-        preferredLanguage: language,
-      }).catch(() => undefined);
       void loadBilling();
     } finally {
       setLoadingSample(false);
@@ -303,12 +287,6 @@ export default function App() {
       });
       setUser(updated);
       setLanguage(updated.preferredLanguage);
-      void syncProfileToFirestore({
-        displayName: updated.name,
-        email: updated.email,
-        phone: updated.phone || '',
-        preferredLanguage: updated.preferredLanguage,
-      }).catch(() => undefined);
       setProfileSavedNotice('Your profile has been permanently updated.');
       const res = await fetchMyProfile().catch(() => null);
       if (res) setProfileLogs(res.activityLogs);
@@ -703,12 +681,6 @@ export default function App() {
                   }) => {
                     setMaterials((prev) => [material, ...prev]);
                     setSelectedMaterialId(material.id);
-                    void syncStudyNoteToFirestore({
-                      noteId: material.id,
-                      title: material.title,
-                      subject: material.subject,
-                      preferredLanguage: language,
-                    }).catch(() => undefined);
                     setPreloadedSummary(initialSummary);
                     if (initialCollectionId && (initialFlashcardsCount ?? 0) > 0) {
                       setAutoFlashcardNotice({

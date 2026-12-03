@@ -20,7 +20,6 @@ import {
   verifyStoredFilePath,
   type AuthenticatedRequest,
 } from './server/auth.ts';
-import { verifyFirebaseIdToken } from './server/firebaseAuth.ts';
 import {
   checkFeatureQuota,
   createAdminNotification,
@@ -259,127 +258,6 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Failed to sign in.' });
-  }
-});
-
-app.post('/api/auth/firebase-google', async (req: Request, res: Response) => {
-  try {
-    const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
-    const requestedLang: StudyLanguage = isStudyLanguage(req.body?.preferredLanguage)
-      ? req.body.preferredLanguage
-      : 'en';
-
-    if (!idToken || idToken.length > 8192) {
-      res.status(400).json({ error: 'Valid Firebase Google ID token is required.' });
-      return;
-    }
-
-    let verified;
-    try {
-      verified = await verifyFirebaseIdToken(idToken);
-    } catch (verifyErr) {
-      res.status(401).json({
-        error:
-          verifyErr instanceof Error
-            ? verifyErr.message
-            : 'Invalid or expired Firebase Google session.',
-      });
-      return;
-    }
-
-    let userRow = db
-      .prepare(
-        `SELECT id, name, email, COALESCE(phone, '') as phone, preferred_language,
-                COALESCE(account_status, 'active') as account_status,
-                last_sign_in_at, COALESCE(sign_in_count, 0) as sign_in_count, created_at
-         FROM users WHERE LOWER(email) = ?`
-      )
-      .get(verified.email.toLowerCase()) as
-      | {
-          id: string;
-          name: string;
-          email: string;
-          phone: string;
-          preferred_language: StudyLanguage;
-          account_status: string;
-          last_sign_in_at: string | null;
-          sign_in_count: number;
-          created_at: string;
-        }
-      | undefined;
-
-    if (!userRow) {
-      const userId = crypto.randomUUID();
-      const now = new Date().toISOString();
-      // Unpredictable password hash for Google-authenticated students (never plain-text)
-      const placeholderHash = hashPassword(crypto.randomBytes(32).toString('hex'));
-
-      db.prepare(
-        `INSERT INTO users (id, name, email, phone, password_hash, preferred_language, account_status, created_at)
-         VALUES (?, ?, ?, '', ?, ?, 'active', ?)`
-      ).run(userId, verified.name, verified.email, placeholderHash, requestedLang, now);
-
-      ensureUserSubscription(userId);
-      recordStudentActivity(userId, 'REGISTERED', {
-        provider: 'google',
-        firebaseUid: verified.uid,
-        preferredLanguage: requestedLang,
-        plan: 'free',
-      });
-      createUserNotification(
-        userId,
-        'admin_update',
-        'Welcome to StudyMate AI (Free Plan)',
-        'Your Free Plan (Rs. 0/month) is active with 5 AI summaries, 20 flashcards, and 3 practice quizzes each month.'
-      );
-
-      userRow = {
-        id: userId,
-        name: verified.name,
-        email: verified.email,
-        phone: '',
-        preferred_language: requestedLang,
-        account_status: 'active',
-        last_sign_in_at: null,
-        sign_in_count: 0,
-        created_at: now,
-      };
-    }
-
-    const accountStatus = normalizeAccountStatus(userRow.account_status);
-    if (accountStatus === 'suspended') {
-      recordStudentActivity(userRow.id, 'LOGIN_BLOCKED_SUSPENDED', { provider: 'google' });
-      res.status(403).json({
-        error: 'Your student account has been suspended by an administrator. Please contact support.',
-      });
-      return;
-    }
-
-    const token = createSession(userRow.id);
-    const loginTime = new Date().toISOString();
-    recordStudentActivity(userRow.id, 'LOGIN', {
-      provider: 'google',
-      firebaseUid: verified.uid,
-      accountStatus,
-    });
-
-    res.json({
-      token,
-      user: {
-        id: userRow.id,
-        name: userRow.name,
-        email: userRow.email,
-        phone: userRow.phone || '',
-        preferredLanguage: userRow.preferred_language,
-        accountStatus,
-        lastSignInAt: loginTime,
-        signInCount: (userRow.sign_in_count || 0) + 1,
-        createdAt: userRow.created_at,
-      },
-    });
-  } catch (error) {
-    console.error('Firebase Google auth error:', error);
-    res.status(500).json({ error: 'Failed to sign in with Google.' });
   }
 });
 

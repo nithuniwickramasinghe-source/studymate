@@ -12,10 +12,9 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { loginStudent, loginWithFirebaseGoogle, registerStudent } from '../api';
+import { loginStudent, registerStudent } from '../api';
 import { LANGUAGE_OPTIONS } from '../i18n';
 import type { StudyLanguage, UserProfile } from '../types';
-import { useFirebase } from './FirebaseProvider';
 
 interface AuthScreenProps {
   onAuthenticated: (user: UserProfile) => void;
@@ -32,42 +31,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onOpenA
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [preferredLanguage, setPreferredLanguage] = useState<StudyLanguage>('en');
-  const { signInWithGooglePopup, syncProfileToFirestore } = useFirebase();
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
 
   const loginPasswordInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleGoogleSignIn = async () => {
-    setError(null);
-    setGoogleLoading(true);
-    try {
-      const { user: fbUser, idToken } = await signInWithGooglePopup();
-      const res = await loginWithFirebaseGoogle({
-        idToken,
-        preferredLanguage,
-      });
-      await syncProfileToFirestore({
-        displayName: res.user.name || fbUser.displayName || 'StudyMate Student',
-        email: res.user.email || fbUser.email || '',
-        phone: res.user.phone || '',
-        preferredLanguage: res.user.preferredLanguage,
-        dailyStudyGoalMinutes: 30,
-      }).catch(() => undefined);
-      onAuthenticated(res.user);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to complete Google sign-in. Please allow popups and try again.'
-      );
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
 
   const switchMode = (nextMode: 'login' | 'register') => {
     setMode(nextMode);
@@ -446,7 +415,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onOpenA
 
               <button
                 type="submit"
-                disabled={loading || googleLoading}
+                disabled={loading}
                 className="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>
@@ -459,39 +428,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onOpenA
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
-
-            <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-200" />
-              <span className="text-xs font-medium text-slate-400">or</span>
-              <div className="h-px flex-1 bg-slate-200" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={loading || googleLoading}
-              className="w-full py-2.5 px-4 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-800 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-                />
-              </svg>
-              <span>{googleLoading ? 'Connecting with Google...' : 'Continue with Google'}</span>
-            </button>
 
             <div className="mt-4 text-center text-xs text-slate-600">
               {mode === 'login' ? (

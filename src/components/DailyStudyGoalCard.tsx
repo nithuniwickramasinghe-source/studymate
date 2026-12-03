@@ -13,7 +13,6 @@ import {
 import { logDailyStudyMinutes, updateDailyStudyGoal } from '../api';
 import { UI_COPY } from '../i18n';
 import type { DailyStudyGoalStats, ProgressOverview, StudyLanguage } from '../types';
-import { useFirebase } from './FirebaseProvider';
 
 interface DailyStudyGoalCardProps {
   goalStats: DailyStudyGoalStats;
@@ -32,7 +31,6 @@ export const DailyStudyGoalCard: React.FC<DailyStudyGoalCardProps> = ({
   onError,
 }) => {
   const copy = UI_COPY[language];
-  const { syncStudyGoalToFirestore } = useFirebase();
   const [draftGoal, setDraftGoal] = useState<number>(goalStats.goalMinutes);
   const [customLogMinutes, setCustomLogMinutes] = useState<string>('20');
   const [savingGoal, setSavingGoal] = useState(false);
@@ -62,11 +60,6 @@ export const DailyStudyGoalCard: React.FC<DailyStudyGoalCardProps> = ({
     try {
       const updated = await updateDailyStudyGoal(clamped);
       onProgressUpdated(updated);
-      void syncStudyGoalToFirestore({
-        dateKey: updated.dailyStudyGoal.todayDate,
-        goalMinutes: updated.dailyStudyGoal.goalMinutes,
-        minutesStudied: updated.dailyStudyGoal.todayMinutes,
-      }).catch(() => undefined);
       setSavedGoalFlash(true);
       window.setTimeout(() => setSavedGoalFlash(false), 1800);
     } catch (err) {
@@ -81,11 +74,6 @@ export const DailyStudyGoalCard: React.FC<DailyStudyGoalCardProps> = ({
     try {
       const updated = await logDailyStudyMinutes({ minutes, mode });
       onProgressUpdated(updated);
-      void syncStudyGoalToFirestore({
-        dateKey: updated.dailyStudyGoal.todayDate,
-        goalMinutes: updated.dailyStudyGoal.goalMinutes,
-        minutesStudied: updated.dailyStudyGoal.todayMinutes,
-      }).catch(() => undefined);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Unable to log study minutes.');
     } finally {

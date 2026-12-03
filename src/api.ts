@@ -129,18 +129,6 @@ export async function loginStudent(payload: {
   return res;
 }
 
-export async function loginWithFirebaseGoogle(payload: {
-  idToken: string;
-  preferredLanguage?: StudyLanguage;
-}): Promise<{ token: string; user: UserProfile }> {
-  const res = await apiRequest<{ token: string; user: UserProfile }>('/api/auth/firebase-google', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  setAuthToken(res.token);
-  return res;
-}
-
 export async function logoutStudent(): Promise<void> {
   try {
     await apiRequest('/api/auth/logout', { method: 'POST' });
