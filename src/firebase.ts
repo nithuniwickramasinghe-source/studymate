@@ -83,8 +83,6 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-void testConnection();
-
 // Blueprint validation constants synchronized verbatim with firebase-blueprint.json & firestore.rules
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const DATE_KEY_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;

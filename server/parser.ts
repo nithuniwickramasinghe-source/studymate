@@ -1,5 +1,3 @@
-import mammoth from 'mammoth';
-import JSZip from 'jszip';
 import path from 'node:path';
 import type { SourceType } from '../src/types.ts';
 
@@ -23,6 +21,7 @@ function decodeXmlEntities(input: string): string {
 }
 
 async function extractPptxText(buffer: Buffer): Promise<string> {
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(buffer);
   const slideFiles = Object.keys(zip.files)
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
@@ -103,6 +102,7 @@ export async function parseUploadedBuffer(
     ext === '.docx' ||
     normalizedMime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   ) {
+    const { default: mammoth } = await import('mammoth');
     const result = await mammoth.extractRawText({ buffer });
     const text = result.value.trim();
     if (!text) {

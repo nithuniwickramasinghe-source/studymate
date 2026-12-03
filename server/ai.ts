@@ -14,14 +14,21 @@ import type {
   TutorMode,
 } from '../src/types.ts';
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
+let aiClient: GoogleGenAI | null = null;
+
+function getAiClient(): GoogleGenAI {
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return aiClient;
+}
 
 const MODEL_NAME = 'gemini-4-hydrogen';
 
@@ -96,7 +103,7 @@ ${trimmed}`,
     });
   }
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: { parts },
     config: {
@@ -220,7 +227,7 @@ Source Study Material:
 ${params.extractedText.slice(0, 45000)}`,
   });
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: { parts },
     config: {
@@ -374,7 +381,7 @@ Study Material:
 ${params.extractedText.slice(0, 45000)}`,
   });
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: { parts },
     config: {
@@ -510,7 +517,7 @@ Student Uploaded Notes:
 ${combinedNotes}`,
   });
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: { parts },
     config: {
@@ -677,7 +684,7 @@ export async function gradeQuizSubmission(params: {
   if (aiReviewItems.length > 0 || params.questions.length > 0) {
     assertApiKey();
     const notesExcerpt = params.notesContext ? params.notesContext.slice(0, 22000) : '';
-    const response = await ai.models.generateContent({
+    const response = await getAiClient().models.generateContent({
       model: MODEL_NAME,
       contents: `${languageDirective(params.language)}
 You are an encouraging academic examiner grading a student's practice test strictly against their uploaded notes.
@@ -868,7 +875,7 @@ export async function askStudyAssistant(params: {
     parts: [{ text: params.question }],
   });
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: conversationTurns,
     config: {
@@ -897,7 +904,7 @@ export async function translateTutorExplanation(params: {
 }): Promise<string> {
   assertApiKey();
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: `${languageDirective(params.targetLanguage)}
 
@@ -950,7 +957,7 @@ export async function generateStudyRecommendations(params: {
 
   assertApiKey();
 
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: MODEL_NAME,
     contents: `${languageDirective(params.language)}
 Based on this student's learning progress and spaced repetition status, recommend 3 concrete actions for their next study session.
