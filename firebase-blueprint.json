@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Core student workspace profile without PII (PII is isolated in private/info).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student full name shown in workspace.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred study language code.",
+          "enum": ["en", "si", "ta"]
+        },
+        "dailyStudyGoalMinutes": {
+          "type": "integer",
+          "description": "Student daily study goal in minutes (5 to 600)."
+        },
+        "accountStatus": {
+          "type": "string",
+          "description": "Administrative account status.",
+          "enum": ["active", "suspended", "pending"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "preferredLanguage",
+        "dailyStudyGoalMinutes",
+        "accountStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated student Personally Identifiable Information (email and phone).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owning student UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified student email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional student phone number.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when private contact info was last updated."
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "StudyGoal": {
+      "title": "StudyGoal",
+      "description": "Daily study goal target and studied minutes tracked per calendar date.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owning student UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar day key in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "goalMinutes": {
+          "type": "integer",
+          "description": "Target daily study goal in minutes (5 to 600)."
+        },
+        "minutesStudied": {
+          "type": "integer",
+          "description": "Minutes studied on this calendar day (0 to 1440)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when daily goal entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when daily goal entry was updated."
+        }
+      },
+      "required": ["uid", "dateKey", "goalMinutes", "minutesStudied", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Cloud-synced study material index record owned by a student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owning student UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Note or material title.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject category.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Language of the study material.",
+          "enum": ["en", "si", "ta"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when material record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when material record was updated."
+        }
+      },
+      "required": ["uid", "title", "subject", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Read-only administrator allowlist document checked by Firestore rules.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Administrator Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Authorized administrator email.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "description": "Administrator role label.",
+          "enum": ["super_admin", "admin"]
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether administrator access is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin entry was registered."
+        }
+      },
+      "required": ["uid", "email", "role", "isActive", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student profile root document (non-PII workspace fields only)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection (docId = 'info') containing email and phone."
+    },
+    "/users/{userId}/studyGoals/{dateKey}": {
+      "schema": { "$ref": "#/entities/StudyGoal" },
+      "description": "Per-student daily study goal target and progress minutes keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Per-student synced study note metadata."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Server-provisioned administrator allowlist documents."
+    }
+  }
+}
